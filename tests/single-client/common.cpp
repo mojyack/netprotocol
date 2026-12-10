@@ -62,6 +62,8 @@ auto send_recv_test() -> coop::Async<bool> {
         message += " hello";
     }
 
+    coop_ensure(co_await c1.finish());
+    coop_ensure(co_await c2.finish());
     co_return true;
 }
 
@@ -82,6 +84,7 @@ auto close_test() -> coop::Async<bool> {
 
     coop_ensure(co_await c1.finish());
     co_await closed;
+    coop_ensure(co_await c2.finish());
 
     co_return true;
 }

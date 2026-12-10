@@ -1,4 +1,6 @@
 #pragma once
+#include <list>
+
 #include <coop/generator.hpp>
 #include <coop/runner.hpp>
 
@@ -20,6 +22,7 @@ struct SocketServerBackend : ServerBackend {
 
     auto task_main() -> coop::Async<void>;
     auto client_main(decltype(client_data)::iterator iter) -> coop::Async<void>;
+    auto release_client(decltype(client_data)::iterator iter) -> coop::Async<void>;
 
     virtual auto post_accept(Socket& client) -> bool;
 

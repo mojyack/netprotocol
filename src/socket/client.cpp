@@ -55,8 +55,6 @@ auto SocketClientBackend::finish() -> coop::Async<bool> {
 }
 
 SocketClientBackend::~SocketClientBackend() {
-    if(task.task != nullptr) {
-        task.runner->await(finish());
-    }
+    ASSERT(task.task == nullptr, "finish() must be called before destruction");
 }
 } // namespace net::sock

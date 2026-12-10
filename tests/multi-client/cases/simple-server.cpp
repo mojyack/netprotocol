@@ -134,5 +134,9 @@ auto simple_server_test(net::ServerBackend& server, std::vector<net::ClientBacke
     for(const auto result : co_await coop::run_vec(std::move(tasks))) {
         coop_ensure(result);
     }
+    for(const auto client : clients) {
+        coop_ensure(co_await client->finish());
+    }
+    coop_ensure(co_await server.shutdown());
     co_return true;
 }

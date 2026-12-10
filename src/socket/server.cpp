@@ -1,3 +1,4 @@
+#include <coop/exit-hook.hpp>
 #include <coop/io.hpp>
 #include <coop/promise.hpp>
 #include <coop/task-handle.hpp>
@@ -10,7 +11,6 @@
 #endif
 
 #include "../macros/coop-assert.hpp"
-#include "../util/cleaner.hpp"
 #include "macro.hpp"
 #include "server.hpp"
 
@@ -40,11 +40,7 @@ loop:
 }
 
 auto SocketServerBackend::client_main(decltype(client_data)::iterator iter) -> coop::Async<void> {
-    auto cleaner = Cleaner{[iter, this, &runner = *co_await coop::reveal_runner()] {
-        runner.await(free_client(iter->data));
-        iter->task.dissociate();
-        client_data.erase(iter);
-    }};
+    co_await coop::on_exit(release_client(iter));
 
     coop_ensure(post_accept(iter->sock));
 
@@ -63,11 +59,27 @@ auto SocketServerBackend::post_accept(Socket& /*client*/) -> bool {
     return true;
 }
 
+auto SocketServerBackend::release_client(const decltype(client_data)::iterator iter) -> coop::Async<void> {
+    co_await free_client(iter->data);
+    iter->task.dissociate();
+    client_data.erase(iter);
+}
+
 auto SocketServerBackend::shutdown() -> coop::Async<bool> {
-    while(!client_data.empty()) {
-        client_data.front().task.cancel();
-    }
     task.cancel();
+    for(auto& client : client_data) {
+        client.task.cancel();
+    }
+    // wait for the exit hooks of client_main()
+    while(!client_data.empty()) {
+        auto& client = client_data.front();
+        if(client.task.task != nullptr) {
+            co_await client.task.join();
+        } else {
+            // client_main() was cancelled before it registered the exit hook
+            co_await release_client(client_data.begin());
+        }
+    }
     co_return true;
 }
 
@@ -96,8 +108,6 @@ auto SocketServerBackend::send(const ClientData& client, PrependableBuffer data)
 }
 
 SocketServerBackend::~SocketServerBackend() {
-    if(task.task != nullptr) {
-        task.runner->await(shutdown());
-    }
+    ASSERT(task.task == nullptr && client_data.empty(), "shutdown() must be called before destruction");
 }
 } // namespace net::sock

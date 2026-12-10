@@ -37,8 +37,6 @@ auto WebSocketClientBackend::connect(const ::ws::client::ContextParams& params, 
 }
 
 WebSocketClientBackend::~WebSocketClientBackend() {
-    if(task.task != nullptr) {
-        task.runner->await(finish());
-    }
+    ASSERT(task.task == nullptr, "finish() must be called before destruction");
 }
 } // namespace net::ws

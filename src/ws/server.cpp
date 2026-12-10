@@ -89,8 +89,6 @@ auto WebSocketServerBackend::start(const ::ws::server::ContextParams& params, co
 }
 
 WebSocketServerBackend::~WebSocketServerBackend() {
-    if(task.task != nullptr) {
-        task.runner->await(shutdown());
-    }
+    ASSERT(task.task == nullptr, "shutdown() must be called before destruction");
 }
 } // namespace net::ws

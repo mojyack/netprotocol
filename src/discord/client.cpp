@@ -211,8 +211,6 @@ auto DiscordClient::connect(std::string name_, std::string peer_name_, uint64_t 
 }
 
 DiscordClient::~DiscordClient() {
-    if(cluster != nullptr) {
-        injector->runner->await(finish());
-    }
+    ASSERT(cluster == nullptr, "finish() must be called before destruction");
 }
 } // namespace net::discord
