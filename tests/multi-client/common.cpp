@@ -37,6 +37,12 @@ auto test() -> coop::Async<void> {
         auto clients = std::array<Client, 4>();
         coop_ensure(co_await closed_callback_test(server, make_ptr_vec(clients)));
     }
+    std::println("==== backend disconnect test ====");
+    {
+        auto server  = Server();
+        auto clients = std::array<Client, 4>();
+        coop_ensure(co_await disconnect_test(server, make_ptr_vec(clients)));
+    }
     std::println("==== simple server test ====");
     {
         auto server  = Server();

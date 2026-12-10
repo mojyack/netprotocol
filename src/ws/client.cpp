@@ -21,7 +21,8 @@ auto WebSocketClientBackend::finish() -> coop::Async<bool> {
     if(context.state == ::ws::client::State::Connected) {
         context.shutdown();
     }
-    task.cancel();
+    // cancelling the task would free the frame while the worker thread is still in context.process()
+    co_await task.join();
     co_return true;
 }
 

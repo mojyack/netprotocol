@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include <coop/generator.hpp>
 #include <coop/runner.hpp>
 #include <coop/task-injector.hpp>
@@ -12,6 +14,7 @@ struct WebSocketServerBackend : ServerBackend {
     ::ws::server::Context context;
     coop::TaskHandle      task;
     coop::TaskInjector*   injector;
+    std::vector<void*>    closed_clients; // user data of the clients closed by the context destruction
 
     auto task_main() -> coop::Async<void>;
 

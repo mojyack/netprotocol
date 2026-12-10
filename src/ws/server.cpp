@@ -1,6 +1,5 @@
 #include <coop/task-handle.hpp>
 #include <coop/thread.hpp>
-#include <libwebsockets.h>
 
 #include "macros/coop-assert.hpp"
 #include "server.hpp"
@@ -27,7 +26,8 @@ struct SessionDataInitializer : ::ws::server::SessionDataInitializer {
     auto free(void* const vptr) -> void override {
         const auto ptr = (WebSocketClientData*)vptr;
         if(std::this_thread::get_id() == main_thread_id) {
-            self->task.runner->push_dependent_task(self->free_client(ptr->data));
+            // called from lws_context_destroy() in shutdown()
+            self->closed_clients.push_back(ptr->data);
             delete ptr;
         } else {
             self->injector->inject_task([this, ptr]() -> coop::Async<void> {
@@ -49,15 +49,20 @@ auto WebSocketServerBackend::task_main() -> coop::Async<void> {
 auto WebSocketServerBackend::shutdown() -> coop::Async<bool> {
     if(context.state == ::ws::server::State::Connected) {
         context.shutdown();
-        context.context.reset();
     }
+    // wait for the worker thread to leave lws_service() before destroying the context.
+    // lws_context_destroy() called during service defers the destruction and leaks the context.
     co_await task.join();
+    context.context.reset();
+    for(const auto data : std::exchange(closed_clients, {})) {
+        co_await free_client(data);
+    }
     co_return true;
 }
 
 auto WebSocketServerBackend::disconnect(const ClientData& client) -> coop::Async<bool> {
     auto& wsc = *std::bit_cast<WebSocketClientData*>(&client);
-    lws_set_timeout(wsc.client, pending_timeout(1), LWS_TO_KILL_ASYNC);
+    context.disconnect(wsc.client);
     co_return true;
 }
 
