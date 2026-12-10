@@ -72,7 +72,7 @@ auto ServerBackendEncAdaptor::shutdown() -> coop::Async<bool> {
 }
 
 auto ServerBackendEncAdaptor::disconnect(const ClientData& client) -> coop::Async<bool> {
-    return inner->disconnect(client);
+    return inner->disconnect(*std::bit_cast<EncClientData*>(&client)->inner);
 }
 
 auto ServerBackendEncAdaptor::send(const ClientData& client, PrependableBuffer data) -> coop::Async<bool> {
