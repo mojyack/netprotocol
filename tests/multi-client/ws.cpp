@@ -16,7 +16,7 @@ auto start_server_backend(net::ServerBackend& server) -> coop::Async<bool> {
     co_return co_await std::bit_cast<Server*>(&server)->start(
         {
             .protocol = "message",
-            .port     = 8080,
+            .port     = 8082,
             // .cert        = "files/localhost.cert",
             // .private_key = "files/localhost.key",
         },
@@ -29,7 +29,7 @@ auto start_client_backend(net::ClientBackend& client) -> coop::Async<bool> {
             .address   = "localhost",
             .path      = "/",
             .protocol  = "message",
-            .port      = 8080,
+            .port      = 8082,
             .ssl_level = ws::client::SSLLevel::Disable,
             // .cert = "files/localhost.cert",
         },
